@@ -6,125 +6,93 @@ const fs = require('fs');
 const path = require('path');
 
 const RUTA_AUDIOS = path.join(__dirname, '..', 'audios');
+const MAXIMO_CARACTERES = 200;
 
 function rutaAudio(id) {
   return path.join(RUTA_AUDIOS, `mundo_${id}.wav`);
 }
 
-// paso 3.1: armar el cuerpo segun el servicio elegido en el .env.
-// Groq (Orpheus) y Cloudflare (Aura-2) piden campos distintos.
-function cuerpoDePeticion(verso) {
-  const url = process.env.VOZ_URL || '';
-  const nombreVoz = process.env.VOZ_NOMBRE;
-
-  if (url.includes('cloudflare.com')) {
-    // Cloudflare Workers AI - Deepgram Aura-2 (el modelo va en la URL).
-    return {
-      text: verso,
-      speaker: nombreVoz,
-      encoding: 'linear16',
-      container: 'wav',
-    };
-  }
-
-  // Groq - Orpheus V1 English (formato compatible con OpenAI).
-  return {
-    model: process.env.VOZ_MODELO,
-    input: verso,
-    voice: nombreVoz,
-    response_format: 'wav',
-  };
+// Crea el error con los datos del fallo. Traducirlo al espanol es trabajo de
+// index.js, que lee estas propiedades.
+function fallo(mensaje, datos = {}) {
+  const error = new Error(mensaje);
+  error.code = datos.code;
+  error.status = datos.status;
+  error.retryAfter = datos.retryAfter;
+  return error;
 }
 
-// paso 3.2: pedir el audio. Un audio es binario: no se lee como texto.
+// paso 3.1: cada servicio pide campos distintos. Cloudflare lleva el modelo
+// dentro de la URL; Groq usa el formato compatible con OpenAI.
+function cuerpoDePeticion(verso) {
+  const voz = process.env.VOZ_NOMBRE;
+  return (process.env.VOZ_URL || '').includes('cloudflare.com')
+    ? { text: verso, speaker: voz, encoding: 'linear16', container: 'wav' }
+    : { model: process.env.VOZ_MODELO, input: verso, voice: voz, response_format: 'wav' };
+}
+
+// paso 3.2: saca el audio de un JSON, donde viaja como texto base64.
+// base64 es una forma de escribir bytes binarios como texto ASCII.
+function sacarBase64(datos) {
+  const texto = datos?.result?.audio || datos?.audio || datos?.result;
+  if (typeof texto !== 'string' || texto === '') {
+    throw fallo('La respuesta del servicio de voz no trae el audio.', { code: 'SIN_AUDIO' });
+  }
+  return texto;
+}
+
+// paso 3.3: pedir el audio. Un audio es binario: no se lee como texto.
 async function generarVoz(verso) {
   const url = process.env.VOZ_URL;
-  const clave = process.env.VOZ_API_KEY;
+  const clave = (process.env.VOZ_API_KEY || '').trim();
 
-  if (!url || !clave || clave.trim() === '' || clave.includes('pega_aqui')) {
-    const error = new Error(
-      'Falta la configuracion del servicio de voz. Revisa VOZ_URL y VOZ_API_KEY en el archivo .env.'
-    );
-    error.code = 'CONFIGURACION';
-    throw error;
+  if (!url || !clave || clave.includes('pega_aqui')) {
+    throw fallo('Falta la configuracion del servicio de voz. Revisa VOZ_URL y VOZ_API_KEY en el archivo .env.', { code: 'CONFIGURACION' });
   }
-
-  if (verso.length > 200) {
-    const error = new Error('El verso supera los 200 caracteres que admite el servicio de voz.');
-    error.status = 400;
-    throw error;
+  if (verso.length > MAXIMO_CARACTERES) {
+    throw fallo(`El verso supera los ${MAXIMO_CARACTERES} caracteres que admite el servicio de voz.`, { status: 400 });
   }
 
   const respuesta = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${clave.trim()}`,
-    },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${clave}` },
     body: JSON.stringify(cuerpoDePeticion(verso)),
-    // Generar audio tarda mas que generar texto.
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(60000), // generar audio tarda mas que generar texto
   });
 
   if (!respuesta.ok) {
     // Se lee el cuerpo del error para distinguir el caso de los terminos del
     // modelo, que Groq exige aceptar una vez antes del primer uso.
     const detalle = await respuesta.text();
-    const error = new Error(`El servicio de voz respondio ${respuesta.status}.`);
-    error.status = respuesta.status;
-    error.retryAfter = respuesta.headers.get('retry-after');
-    if (detalle.includes('terms')) {
-      error.code = 'TERMINOS';
-      error.message =
-        'El modelo de voz exige aceptar sus terminos antes del primer uso. ' +
-        'Entra en la consola del servicio, abre el modelo y acepta los terminos.';
-    }
-    throw error;
+    throw detalle.includes('terms')
+      ? fallo('El modelo de voz exige aceptar sus terminos antes del primer uso. Entra en la consola del servicio, abre el modelo y acepta los terminos.', { code: 'TERMINOS' })
+      : fallo(`El servicio de voz respondio ${respuesta.status}.`, {
+          status: respuesta.status,
+          retryAfter: respuesta.headers.get('retry-after'),
+        });
   }
 
-  // paso 3.3: el audio puede llegar de dos formas. Se mira el content-type.
-  const tipo = respuesta.headers.get('content-type') || '';
-  let bytes;
+  // paso 3.4: el audio llega como bytes o, segun el servicio, como texto
+  // base64 dentro de un JSON. El content-type dice cual de los dos casos es.
+  const esJson = (respuesta.headers.get('content-type') || '').startsWith('application/json');
+  const bytes = esJson
+    ? Buffer.from(sacarBase64(await respuesta.json()), 'base64')
+    : Buffer.from(await respuesta.arrayBuffer());
 
-  if (tipo.startsWith('application/json')) {
-    // Caso alternativo: el audio viene como texto base64 dentro de un JSON.
-    const datos = await respuesta.json();
-    const textoBase64 =
-      datos?.result?.audio || datos?.audio || datos?.result?.audio_base64 || datos?.result;
-    if (typeof textoBase64 !== 'string' || textoBase64 === '') {
-      const error = new Error('La respuesta del servicio de voz no trae el audio.');
-      error.code = 'SIN_AUDIO';
-      throw error;
-    }
-    // base64 es una forma de escribir bytes binarios como texto ASCII.
-    bytes = Buffer.from(textoBase64, 'base64');
-  } else {
-    // Caso habitual: la API responde directamente con los bytes del audio.
-    bytes = Buffer.from(await respuesta.arrayBuffer());
-  }
-
-  // paso 3.4: validar que sean bytes de audio y no un mensaje de error.
-  if (!bytes || bytes.length === 0) {
-    const error = new Error('El servicio de voz devolvio un audio vacio.');
-    error.code = 'AUDIO_VACIO';
-    throw error;
+  // paso 3.5: validar que sean bytes de audio y no un mensaje de error.
+  if (bytes.length === 0) {
+    throw fallo('El servicio de voz devolvio un audio vacio.', { code: 'AUDIO_VACIO' });
   }
   if (bytes.toString('ascii', 0, 4) !== 'RIFF') {
-    const error = new Error(
-      'Lo recibido no es un archivo WAV valido (no empieza por la marca RIFF). No se guardo nada.'
-    );
-    error.code = 'AUDIO_INVALIDO';
-    throw error;
+    throw fallo('Lo recibido no es un archivo WAV valido (no empieza por la marca RIFF). No se guardo nada.', { code: 'AUDIO_INVALIDO' });
   }
 
   return bytes;
 }
 
-// paso 3.5: guardar los bytes TAL CUAL, sin pasar 'utf-8'.
+// paso 3.6: guardar los bytes TAL CUAL, sin pasar 'utf-8'.
 function guardarAudio(id, bytes) {
-  if (!fs.existsSync(RUTA_AUDIOS)) {
-    fs.mkdirSync(RUTA_AUDIOS, { recursive: true });
-  }
+  fs.mkdirSync(RUTA_AUDIOS, { recursive: true });
   const ruta = rutaAudio(id);
   fs.writeFileSync(ruta, bytes);
   return ruta;
