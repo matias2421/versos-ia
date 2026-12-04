@@ -1,0 +1,22 @@
+{
+  "name": "versos-ia",
+  "version": "1.0.0",
+  "description": "Programa de consola que convierte una situacion, un mundo imaginario y 3 sentimientos en un verso escrito por un modelo de lenguaje y narrado por un modelo de voz",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "keywords": [
+    "ia",
+    "versos",
+    "texto-a-voz",
+    "mundos-imaginarios",
+    "node",
+    "fetch"
+  ],
+  "author": "Matias Agudelo",
+  "license": "ISC",
+  "dependencies": {
+    "object-hash": "^3.0.0"
+  }
+}
