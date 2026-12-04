@@ -1,0 +1,34 @@
+================================================================
+ EVIDENCIA - El .env NO esta versionado (Parte 7 / criterio 7)
+================================================================
+
+$ git ls-files
+.env.example
+.gitignore
+PROMPT.md
+README.md
+package-lock.json
+package.json
+src/index.js
+src/mundo.js
+src/verso.js
+src/voz.js
+
+$ git ls-files | grep -c "^.env$"   # 0 = el .env no esta en el repositorio
+0
+
+$ cat .gitignore
+node_modules/
+.env
+data/
+versos/
+audios/
+
+$ git log --oneline
+fe23aaa docs: PROMPT.md - declaracion de uso de IA y proceso de construccion (Parte 7)
+5b0e4e2 docs: README.md - configuracion, servicios, experimento y reflexion (Parte 6)
+77c4132 feat: index.js - orquestacion, errores en espanol y ahorro de cuota (Parte 5)
+3b82b55 feat: voz.js - audio con el modelo de voz, bytes y validacion RIFF (Parte 4)
+6cecd6f feat: verso.js - verso con el modelo de lenguaje y control de longitud (Parte 3)
+8a13107 feat: mundo.js - validaciones, objeto JSON e id con object-hash (Parte 2)
+7aa2308 feat: proyecto base - package.json, .gitignore y .env.example (Parte 1)

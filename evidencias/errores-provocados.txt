@@ -1,0 +1,41 @@
+================================================================
+ EVIDENCIA - Errores provocados y mensajes del programa
+ Proyecto: versos-ia   |   Node v24.15.0
+================================================================
+
+--- CASO 1: validacion de argumentos (faltan sentimientos) ---
+
+$ npm start -- "Una tormenta" "Aeropolis"   
+Ningun argumento puede estar vacio ni tener solo espacios.
+Ejemplo de uso:
+  npm start -- "Una tormenta electrica amenaza la ciudad flotante" "Aeropolis, un archipielago de islas que flotan sobre las nubes" nostalgia miedo esperanza
+(codigo de salida: 1)
+
+--- CASO 2: validacion de argumentos (sentimientos repetidos) ---
+
+$ npm start -- "Una tormenta" "Aeropolis" miedo MIEDO esperanza
+Los 3 sentimientos deben ser distintos entre si (no importan las mayusculas).
+Ejemplo de uso:
+  npm start -- "Una tormenta electrica amenaza la ciudad flotante" "Aeropolis, un archipielago de islas que flotan sobre las nubes" nostalgia miedo esperanza
+(codigo de salida: 1)
+
+--- CASO 3: clave de API invalida (HTTP 401) ---
+
+$ npm start -- "Un eclipse apaga los faros del desierto" "Dunaria, un mar de arena con faros de cristal" asombro soledad valor
+Paso 1: mundo guardado en data/mundo_6404c4cc.json
+La API key no es valida o no tiene permisos. Revisa tu archivo .env.
+(codigo de salida: 1)
+
+--- CASO 4: modelo inexistente (HTTP 404) ---
+
+$ npm start -- "Un eclipse apaga los faros del desierto" "Dunaria, un mar de arena con faros de cristal" asombro soledad valor
+Paso 1: mundo guardado en data/mundo_6404c4cc.json
+El modelo o la URL no existen (puede que el modelo fuera retirado). Revisa tu configuracion en el .env.
+(codigo de salida: 1)
+
+--- CASO 5: URL mal escrita, fetch lanza TypeError ---
+
+$ npm start -- "Un eclipse apaga los faros del desierto" "Dunaria, un mar de arena con faros de cristal" asombro soledad valor
+Paso 1: mundo guardado en data/mundo_6404c4cc.json
+No se pudo conectar. Revisa tu internet o la URL del servicio en el .env.
+(codigo de salida: 1)

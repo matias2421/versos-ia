@@ -1,0 +1,73 @@
+================================================================
+ EVIDENCIA - npm publish --dry-run CON y SIN .gitignore (Parte 6)
+================================================================
+
+### A) CON .gitignore  ->  no se publican .env, data/, versos/ ni audios/
+
+$ npm publish --dry-run
+npm warn gitignore-fallback No .npmignore file found, using .gitignore for file exclusion. Consider creating a .npmignore file to explicitly control published files.
+npm notice
+npm notice package: versos-ia@1.0.0
+npm notice Tarball Contents
+npm notice 895B .env.example
+npm notice 11.3kB PROMPT.md
+npm notice 11.1kB README.md
+npm notice 2.0kB evidencias/errores-provocados.txt
+npm notice 462B evidencias/npm-publish-dry-run.txt
+npm notice 527B package.json
+npm notice 4.5kB src/index.js
+npm notice 3.1kB src/mundo.js
+npm notice 4.7kB src/verso.js
+npm notice 4.4kB src/voz.js
+npm notice Tarball Details
+npm notice name: versos-ia
+npm notice version: 1.0.0
+npm notice filename: versos-ia-1.0.0.tgz
+npm notice package size: 15.1 kB
+npm notice unpacked size: 42.9 kB
+npm notice shasum: 5ce166a9d7a4c6d95995a2545d350b5b5d219781
+npm notice integrity: sha512-4RNSvw3vHNKFs[...]dZki12Tz3g3fQ==
+npm notice total files: 10
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and default access (dry-run)
++ versos-ia@1.0.0
+
+----------------------------------------------------------------
+### B) SIN .gitignore (renombrado a .gitignore.off)  ->  PELIGRO
+
+$ mv .gitignore .gitignore.off
+$ npm publish --dry-run
+npm notice
+npm notice package: versos-ia@1.0.0
+npm notice Tarball Contents
+npm notice 629B .env
+npm notice 895B .env.example
+npm notice 41B .gitignore.off
+npm notice 11.3kB PROMPT.md
+npm notice 11.1kB README.md
+npm notice 2.0kB evidencias/errores-provocados.txt
+npm notice 1.5kB evidencias/npm-publish-dry-run.txt
+npm notice 527B package.json
+npm notice 4.5kB src/index.js
+npm notice 3.1kB src/mundo.js
+npm notice 4.7kB src/verso.js
+npm notice 4.4kB src/voz.js
+npm notice 134B versos/mundo_a12c808e.txt
+npm notice Tarball Details
+npm notice name: versos-ia
+npm notice version: 1.0.0
+npm notice filename: versos-ia-1.0.0.tgz
+npm notice package size: 15.8 kB
+npm notice unpacked size: 44.8 kB
+npm notice shasum: 5b44c442aeab05a012ec4c77d3e37c1bfb7621ac
+npm notice integrity: sha512-da+BOlwPCLPdk[...]afJ0NOkUYsR6w==
+npm notice total files: 13
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and default access (dry-run)
++ versos-ia@1.0.0
+
+----------------------------------------------------------------
+CONCLUSION: sin .gitignore (y sin .npmignore) npm empaqueta TODO,
+incluido .env con la clave real y las carpetas generadas. Publicar
+eso regala la clave de API a cualquiera que descargue el paquete.
+Despues del experimento se restauro el nombre .gitignore.

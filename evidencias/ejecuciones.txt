@@ -1,0 +1,32 @@
+================================================================
+ EVIDENCIA - Ejecucion completa de dos mundos distintos
+ Proyecto: versos-ia  |  Node v24.15.0  |  npm 11.12.1
+ Servicios: Groq openai/gpt-oss-20b (texto) + Groq canopylabs/orpheus-v1-english (voz)
+================================================================
+
+--- MUNDO 1: Aeropolis (nostalgia, miedo, esperanza) - PRIMERA EJECUCION ---
+
+$ npm start -- "Una tormenta electrica amenaza la ciudad flotante" "Aeropolis, un archipielago de islas que flotan sobre las nubes" nostalgia miedo esperanza
+Paso 1: mundo guardado en data/mundo_a12c808e.json
+Paso 2: verso guardado en versos/mundo_a12c808e.txt
+Paso 3: audio guardado en audios/mundo_a12c808e.wav
+Listo. Escucha la carpeta audios/
+(codigo de salida: 0)
+
+--- MUNDO 2: Dunaria (asombro, soledad, valor) - PRIMERA EJECUCION ---
+
+$ npm start -- "Un eclipse apaga los faros del desierto" "Dunaria, un mar de arena con faros de cristal" asombro soledad valor
+Paso 1: mundo guardado en data/mundo_6404c4cc.json
+Paso 2: verso guardado en versos/mundo_6404c4cc.txt
+Paso 3: audio guardado en audios/mundo_6404c4cc.wav
+Listo. Escucha la carpeta audios/
+(codigo de salida: 0)
+
+--- MUNDO 1 OTRA VEZ: no se llama a ninguna API (ahorro de cuota) ---
+
+$ npm start -- "Una tormenta electrica amenaza la ciudad flotante" "Aeropolis, un archipielago de islas que flotan sobre las nubes" nostalgia miedo esperanza
+Paso 1: mundo guardado en data/mundo_a12c808e.json
+Paso 2: el verso ya existia, no se llamo al modelo de texto.
+Paso 3: el audio ya existia, no se llamo al modelo de voz.
+Listo. Escucha la carpeta audios/
+(codigo de salida: 0)
