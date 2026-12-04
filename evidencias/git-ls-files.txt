@@ -1,5 +1,5 @@
 ================================================================
- EVIDENCIA - El .env NO esta versionado (Parte 7 / criterio 7)
+ EVIDENCIA - El .env NO esta versionado (criterio 7)
 ================================================================
 
 $ git ls-files
@@ -7,6 +7,17 @@ $ git ls-files
 .gitignore
 PROMPT.md
 README.md
+evidencias/README.md
+evidencias/comparacion-verso-espanol.txt
+evidencias/comparacion-voz-inglesa-leyendo-espanol.wav
+evidencias/ejecuciones.txt
+evidencias/errores-provocados.txt
+evidencias/git-ls-files.txt
+evidencias/mundo_6404c4cc.txt
+evidencias/mundo_6404c4cc.wav
+evidencias/mundo_a12c808e.txt
+evidencias/mundo_a12c808e.wav
+evidencias/npm-publish-dry-run.txt
 package-lock.json
 package.json
 src/index.js
@@ -25,6 +36,7 @@ versos/
 audios/
 
 $ git log --oneline
+d5a0d13 docs: evidencias de ejecucion, errores, dry-run y experimento de idiomas
 fe23aaa docs: PROMPT.md - declaracion de uso de IA y proceso de construccion (Parte 7)
 5b0e4e2 docs: README.md - configuracion, servicios, experimento y reflexion (Parte 6)
 77c4132 feat: index.js - orquestacion, errores en espanol y ahorro de cuota (Parte 5)
